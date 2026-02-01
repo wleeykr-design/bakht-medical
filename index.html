@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الجمعية الأكاديمية - جامعة بخت الرضا</title>
+    
+    <!-- مكتبات التشغيل -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap');
+        body { font-family: 'Cairo', sans-serif; background-color: #f8fafc; }
+        .spinner { border: 4px solid #f3f3f3; border-top: 4px solid #3498db; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 20px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <!-- كود ربط قاعدة البيانات (Firebase) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        // -----------------------------------------------------------
+        // بياناتك الخاصة (تمت إضافتها بنجاح)
+        // -----------------------------------------------------------
+        const firebaseConfig = {
+          apiKey: "AIzaSyDpNi6kztWmQ8njJz3PxLWb5X00pvfs7go",
+          authDomain: "academic-society-d86a5.firebaseapp.com",
+          projectId: "academic-society-d86a5",
+          storageBucket: "academic-society-d86a5.firebasestorage.app",
+          messagingSenderId: "563104747493",
+          appId: "1:563104747493:web:7c5756de4535595114e90c",
+          measurementId: "G-PMBN6Q76VR"
+        };
+        // -----------------------------------------------------------
+
+        // تهيئة الاتصال
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // جعل قاعدة البيانات متاحة للتطبيق
+        window.db = db;
+        window.doc = doc;
+        window.getDoc = getDoc;
+        window.setDoc = setDoc;
+        window.onSnapshot = onSnapshot;
+        
+        // إشارة بأن الاتصال جاهز
+        window.firebaseLoaded = true;
+        const event = new Event('firebaseReady');
+        window.dispatchEvent(event);
+    </script>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // كلمة سر المشرف (لإضافة وتعديل المواد) - يمكنك تغييرها
+        const ADMIN_PASSWORD = "123";
+
+        // --- الأيقونات ---
+        const Icons = {
+            BookOpen: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>,
+            Search: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>,
+            FileText: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>,
+            Headphones: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>,
+            Video: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2" ry="2"/></svg>,
+            ChevronRight: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>,
+            ArrowRight: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>,
+            Star: ({fill}) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill={fill || "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>,
+            Menu: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>,
+            X: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>,
+            GraduationCap: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>,
+            Microscope: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 18h8"/><path d="M3 22h18"/><path d="M14 22a7 7 0 1 0 0-14h-1"/><path d="M9 14h2"/><path d="M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z"/><path d="M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"/></svg>,
+            Stethoscope: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg>,
+            Play: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>,
+            Maximize2: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/></svg>,
+            UserCog: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="15" r="3"/><circle cx="9" cy="7" r="4"/><path d="M10 15H6a4 4 0 0 0-4 4v2"/><path d="m21.7 16.4.9-.9"/><path d="m15.2 13.9-.9-.9"/><path d="m16.6 18.7.3-1.3"/><path d="m20.4 10.9.3 1.3"/><path d="m18.1 13.5 1.3.3"/><path d="m13.4 19.1 1.3-.3"/><path d="m19 15.5 1.3-.3"/><path d="m14.3 12.3 1.3.3"/></svg>,
+            Plus: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>,
+            Trash2: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>,
+            Edit: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>,
+            Lock: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>,
+        };
+
+        const INITIAL_DATA = {
+            basic: [
+                { id: 'y1', title: 'السنة الأولى', subjects: [ { id: 'anat1', title: 'تشريح (Anatomy)', resources: [] }, { id: 'phys1', title: 'فسيولوجي', resources: [] }, { id: 'bio1', title: 'بايوكمستري', resources: [] }, { id: 'hist1', title: 'تاريخ الطب', resources: [] }, { id: 'biol1', title: 'أحياء', resources: [] } ] },
+                { id: 'y2', title: 'السنة الثانية', subjects: [ { id: 'anat2', title: 'تشريح II', resources: [] }, { id: 'path2', title: 'باثولوجي', resources: [] }, { id: 'micro2', title: 'مايكرو', resources: [] }, { id: 'phys2', title: 'فسيولوجي II', resources: [] } ] },
+                { id: 'y3', title: 'السنة الثالثة', subjects: [ { id: 'pharm3', title: 'فارماكولوجي', resources: [] }, { id: 'para3', title: 'طفيليات', resources: [] }, { id: 'basic_clin', title: 'مقدمة سريرية', resources: [] } ] }
+            ],
+            clinical: [
+                { id: 'y4', title: 'السنة الرابعة', subjects: [ { id: 'med4', title: 'باطنية', resources: [] }, { id: 'comm4', title: 'طب مجتمع', resources: [] }, { id: 'foren4', title: 'طب شرعي', resources: [] } ] },
+                { id: 'y5', title: 'السنة الخامسة', subjects: [ { id: 'ped5', title: 'أطفال', resources: [] }, { id: 'surg5', title: 'جراحة', resources: [] }, { id: 'obgyn5', title: 'نساء وتوليد', resources: [] }, { id: 'psych5', title: 'طب نفسي', resources: [] } ] }
+            ]
+        };
+
+        // --- المكونات المنفصلة ---
+        const LoginModal = ({ isOpen, onClose, onLogin, password, setPassword }) => {
+            if (!isOpen) return null;
+            return (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                    <div className="bg-white w-full max-w-sm rounded-2xl p-6 space-y-4 shadow-xl">
+                        <div className="flex justify-between font-bold text-lg"><h3>دخول المشرف</h3><button onClick={onClose}><Icons.X /></button></div>
+                        <input type="text" inputMode="numeric" className="w-full p-3 border rounded-xl text-center text-lg tracking-widest outline-none focus:ring-2 focus:ring-blue-500" placeholder="***" value={password} onChange={e => setPassword(e.target.value)} />
+                        <button onClick={onLogin} className="w-full bg-blue-600 text-white py-3 rounded-xl font-bold hover:bg-blue-700">دخول</button>
+                    </div>
+                </div>
+            );
+        };
+
+        const ResourceModal = ({ isOpen, onClose, onSave, initialData, mode }) => {
+            if (!isOpen) return null;
+            const [form, setForm] = useState({ title: '', type: 'lecture', url: '' });
+            useEffect(() => { if (isOpen) setForm(initialData || { title: '', type: 'lecture', url: '' }); }, [isOpen, initialData]);
+            return (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-in fade-in">
+                    <div className="bg-white w-full max-w-md rounded-2xl p-4 space-y-4 shadow-xl">
+                        <div className="flex justify-between font-bold"><h3>{mode === 'edit' ? 'تعديل' : 'إضافة'}</h3><button onClick={onClose}><Icons.X /></button></div>
+                        <input className="w-full p-3 border rounded-xl outline-none" placeholder="العنوان" value={form.title} onChange={e => setForm({...form, title: e.target.value})} />
+                        <select className="w-full p-3 border rounded-xl outline-none bg-white" value={form.type} onChange={e => setForm({...form, type: e.target.value})}><option value="lecture">PDF</option><option value="summary">ملخص</option><option value="recording">صوت</option><option value="video">فيديو</option></select>
+                        <input className="w-full p-3 border rounded-xl outline-none" placeholder="الرابط" value={form.url} onChange={e => setForm({...form, url: e.target.value})} />
+                        <button onClick={() => onSave(form)} className="w-full bg-blue-600 text-white py-3 rounded-xl font-bold">حفظ</button>
+                    </div>
+                </div>
+            );
+        };
+
+        const SubjectModal = ({ isOpen, onClose, onSave, initialTitle, mode }) => {
+            if (!isOpen) return null;
+            const [title, setTitle] = useState('');
+            useEffect(() => { if (isOpen) setTitle(initialTitle || ''); }, [isOpen, initialTitle]);
+            return (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-in fade-in">
+                    <div className="bg-white w-full max-w-md rounded-2xl p-4 space-y-4 shadow-xl">
+                        <div className="flex justify-between font-bold"><h3>{mode === 'edit' ? 'تعديل مادة' : 'إضافة مادة'}</h3><button onClick={onClose}><Icons.X /></button></div>
+                        <input className="w-full p-3 border rounded-xl outline-none" placeholder="اسم المادة" value={title} onChange={e => setTitle(e.target.value)} />
+                        <button onClick={() => onSave(title)} className="w-full bg-blue-600 text-white py-3 rounded-xl font-bold">حفظ</button>
+                    </div>
+                </div>
+            );
+        };
+
+        const MediaModal = ({ isOpen, onClose, resource, getEmbedUrl }) => {
+            if (!isOpen || !resource) return null;
+            const embedUrl = getEmbedUrl(resource.url);
+            return (
+                <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 p-4 animate-in fade-in">
+                    <div className="bg-white w-full max-w-4xl h-[80vh] rounded-2xl flex flex-col overflow-hidden relative shadow-2xl">
+                        <div className="flex justify-between p-4 border-b">
+                            <h3 className="font-bold line-clamp-1">{resource.title}</h3>
+                            <div className="flex gap-2"><a href={resource.url} target="_blank" className="p-1"><Icons.Maximize2 /></a><button onClick={onClose}><Icons.X /></button></div>
+                        </div>
+                        <div className="flex-1 bg-slate-100 flex items-center justify-center relative">
+                            {resource.format === 'video' || resource.type === 'video' ? <iframe src={embedUrl} className="w-full h-full" allowFullScreen></iframe> :
+                            resource.format === 'audio' || resource.type === 'recording' ? 
+                                <div className="text-center bg-white p-8 rounded-xl shadow"><div className="text-amber-500 mb-4 flex justify-center"><Icons.Headphones /></div><audio controls src={resource.url}></audio></div> :
+                                <iframe src={embedUrl} className="w-full h-full"></iframe>
+                            }
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        function App() {
+            const [data, setData] = useState(null);
+            const [isLoading, setIsLoading] = useState(true);
+            const [view, setView] = useState('home');
+            const [activeTab, setActiveTab] = useState('basic');
+            const [selectedYear, setSelectedYear] = useState(null);
+            const [selectedSubject, setSelectedSubject] = useState(null);
+            const [searchQuery, setSearchQuery] = useState('');
+            const [favorites, setFavorites] = useState(new Set());
+            const [isAdminMode, setIsAdminMode] = useState(false);
+            
+            // Login & Modals State
+            const [showLoginModal, setShowLoginModal] = useState(false);
+            const [passwordInput, setPasswordInput] = useState('');
+            const [resourceModal, setResourceModal] = useState({ isOpen: false, mode: 'add', resourceId: null, initialData: null });
+            const [subjectModal, setSubjectModal] = useState({ isOpen: false, mode: 'add', subjectId: null, initialTitle: '' });
+            const [mediaViewer, setMediaViewer] = useState({ isOpen: false, resource: null });
+            const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+            // --- الاتصال بـ Firebase ---
+            useEffect(() => {
+                const initFirebase = () => {
+                    if (window.db) {
+                        const docRef = window.doc(window.db, "academic_data", "main_structure");
+                        const unsubscribe = window.onSnapshot(docRef, (docSnap) => {
+                            if (docSnap.exists()) {
+                                setData(docSnap.data());
+                            } else {
+                                window.setDoc(docRef, INITIAL_DATA);
+                                setData(INITIAL_DATA);
+                            }
+                            setIsLoading(false);
+                        });
+                        return unsubscribe;
+                    }
+                };
+                if (window.firebaseLoaded) initFirebase();
+                else window.addEventListener('firebaseReady', initFirebase);
+            }, []);
+
+            const saveDataToCloud = async (newData) => {
+                setData(newData);
+                if (window.db) {
+                    try {
+                        const docRef = window.doc(window.db, "academic_data", "main_structure");
+                        await window.setDoc(docRef, newData);
+                    } catch (e) { alert("خطأ في الحفظ: " + e.message); }
+                }
+            };
+
+            const getEmbedUrl = (url) => {
+                if (!url) return '';
+                if (url.includes('drive.google.com') && url.includes('/view')) return url.replace('/view', '/preview');
+                if (url.includes('youtube.com/watch?v=')) return url.replace('watch?v=', 'embed/');
+                if (url.includes('youtu.be/')) return url.replace('youtu.be/', 'youtube.com/embed/');
+                return url;
+            };
+
+            const toggleFavorite = (e, id) => { e.stopPropagation(); const next = new Set(favorites); if (next.has(id)) next.delete(id); else next.add(id); setFavorites(next); };
+            const handleAdminToggle = () => isAdminMode ? setIsAdminMode(false) : setShowLoginModal(true);
+            const handleLogin = () => { if (passwordInput === ADMIN_PASSWORD) { setIsAdminMode(true); setShowLoginModal(false); setPasswordInput(''); } else { alert('كلمة المرور خاطئة!'); setPasswordInput(''); } };
+
+            const handleSaveResource = (formData) => {
+                const newData = {...data};
+                const yIdx = newData[activeTab].findIndex(y => y.id === selectedYear.id);
+                const sIdx = newData[activeTab][yIdx].subjects.findIndex(s => s.id === selectedSubject.id);
+                if (resourceModal.mode === 'add') {
+                    const res = { id: Date.now().toString(), title: formData.title, type: formData.type, format: formData.type === 'recording' ? 'audio' : formData.type === 'video' ? 'video' : 'pdf', url: formData.url };
+                    newData[activeTab][yIdx].subjects[sIdx].resources.push(res);
+                } else {
+                    const rIdx = newData[activeTab][yIdx].subjects[sIdx].resources.findIndex(r => r.id === resourceModal.resourceId);
+                    if (rIdx !== -1) newData[activeTab][yIdx].subjects[sIdx].resources[rIdx] = { ...newData[activeTab][yIdx].subjects[sIdx].resources[rIdx], ...formData, format: formData.type === 'recording' ? 'audio' : formData.type === 'video' ? 'video' : 'pdf' };
+                }
+                saveDataToCloud(newData);
+                setResourceModal({ isOpen: false, mode: 'add', resourceId: null, initialData: null });
+            };
+
+            const handleDeleteResource = (e, id) => {
+                e.stopPropagation(); if(!confirm('حذف؟')) return;
+                const newData = {...data};
+                const yIdx = newData[activeTab].findIndex(y => y.id === selectedYear.id);
+                const sIdx = newData[activeTab][yIdx].subjects.findIndex(s => s.id === selectedSubject.id);
+                newData[activeTab][yIdx].subjects[sIdx].resources = newData[activeTab][yIdx].subjects[sIdx].resources.filter(r => r.id !== id);
+                saveDataToCloud(newData);
+            };
+
+            const handleSaveSubject = (title) => {
+                const newData = {...data};
+                const yIdx = newData[activeTab].findIndex(y => y.id === selectedYear.id);
+                if (subjectModal.mode === 'add') {
+                    newData[activeTab][yIdx].subjects.push({ id: Date.now().toString(), title: title, resources: [] });
+                } else {
+                    const sIdx = newData[activeTab][yIdx].subjects.findIndex(s => s.id === subjectModal.subjectId);
+                    if (sIdx !== -1) newData[activeTab][yIdx].subjects[sIdx].title = title;
+                }
+                saveDataToCloud(newData);
+                setSubjectModal({ isOpen: false, mode: 'add', subjectId: null, initialTitle: '' });
+            };
+
+            const handleDeleteSubject = (e, id) => {
+                e.stopPropagation(); if(!confirm('حذف المادة؟')) return;
+                const newData = {...data};
+                const yIdx = newData[activeTab].findIndex(y => y.id === selectedYear.id);
+                newData[activeTab][yIdx].subjects = newData[activeTab][yIdx].subjects.filter(s => s.id !== id);
+                saveDataToCloud(newData);
+            };
+
+            const handleEditSubjectClick = (e, subj) => {
+                e.stopPropagation();
+                setSubjectModal({ isOpen: true, mode: 'edit', subjectId: subj.id, initialTitle: subj.title });
+            };
+
+            if (isLoading) return <div className="min-h-screen flex items-center justify-center bg-slate-50 flex-col"><div className="spinner"></div><p className="text-slate-500 font-bold mt-4">جاري الاتصال...</p></div>;
+
+            return (
+                <div className="max-w-5xl mx-auto px-4 py-6 pb-20">
+                    <header className="flex justify-between items-center mb-6">
+                        <div className="flex items-center gap-3" onClick={() => setView('home')}>
+                            <div className="bg-blue-600 text-white p-2 rounded-xl"><Icons.GraduationCap /></div>
+                            <div><h1 className="font-black text-slate-800 text-lg">الجمعية الأكاديمية</h1><p className="text-xs text-blue-600 font-bold flex items-center gap-1"><span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span> متصل بالسحابة</p></div>
+                        </div>
+                        <button className="md:hidden" onClick={() => setIsMenuOpen(!isMenuOpen)}><Icons.Menu /></button>
+                        <div className="hidden md:flex gap-4 font-bold text-slate-500"><button onClick={() => setView('home')}>المكتبة</button><button onClick={() => setView('favorites')}>المفضلة</button></div>
+                    </header>
+                    {isMenuOpen && <div className="fixed inset-0 bg-white z-40 pt-20 px-6"><button onClick={() => {setView('favorites'); setIsMenuOpen(false);}} className="text-right w-full font-bold border-b pb-4">المفضلة</button><button onClick={() => setIsMenuOpen(false)} className="mt-4 text-red-500 font-bold">إغلاق</button></div>}
+
+                    {view === 'home' && (
+                        <div className="space-y-6 animate-fade-in">
+                            {!searchQuery && (
+                                <>
+                                <div onClick={handleAdminToggle} className={`p-4 rounded-xl border flex items-center justify-between cursor-pointer ${isAdminMode ? 'bg-orange-50 border-orange-200' : 'bg-white border-slate-200'}`}>
+                                    <div className="flex items-center gap-3"><div className={`p-2 rounded-full ${isAdminMode ? 'bg-orange-100 text-orange-600' : 'bg-slate-100 text-slate-500'}`}>{isAdminMode ? <Icons.UserCog /> : <Icons.Lock />}</div><span className="font-bold text-slate-700">{isAdminMode ? 'وضع المشرف (مفعل)' : 'دخول المشرف'}</span></div>
+                                </div>
+                                <div className="flex justify-center my-6 bg-slate-100 p-1.5 rounded-xl inline-flex w-full sm:w-auto"><button onClick={() => setActiveTab('basic')} className={`flex-1 px-6 py-2 rounded-lg text-sm font-bold ${activeTab === 'basic' ? 'bg-white text-blue-700 shadow' : 'text-slate-500'}`}>العلوم الأساسية</button><button onClick={() => setActiveTab('clinical')} className={`flex-1 px-6 py-2 rounded-lg text-sm font-bold ${activeTab === 'clinical' ? 'bg-white text-teal-700 shadow' : 'text-slate-500'}`}>العلوم السريرية</button></div>
+                                <div className="grid md:grid-cols-2 gap-4">{data[activeTab].map(year => (<div key={year.id} onClick={() => { setSelectedYear(year); setView('year'); }} className="bg-white p-6 rounded-xl border hover:shadow-md transition cursor-pointer relative overflow-hidden h-40 flex flex-col justify-between"><div className="absolute top-4 left-4 p-2 bg-slate-50 rounded-full text-slate-300">{activeTab === 'basic' ? <Icons.Microscope /> : <Icons.Stethoscope />}</div><div><h3 className="text-xl font-bold text-slate-800">{year.title}</h3><p className="text-slate-500 text-sm">{year.subjects.length} مواد</p></div><div className="flex items-center text-blue-600 text-sm font-bold">تصفح <span className="mr-1 rotate-180"><Icons.ChevronRight /></span></div></div>))}</div>
+                                </>
+                            )}
+                        </div>
+                    )}
+
+                    {view === 'year' && (
+                        <div className="space-y-6">
+                            <div className="flex justify-between items-center"><button onClick={() => setView('home')} className="flex items-center text-slate-500 font-bold"><span className="ml-2"><Icons.ArrowRight /></span> الرئيسية</button>{isAdminMode && <button onClick={() => setSubjectModal({ isOpen: true, mode: 'add', subjectId: null, initialTitle: '' })} className="bg-blue-600 text-white px-3 py-2 rounded-lg font-bold flex items-center gap-1 text-sm"><Icons.Plus /> مادة</button>}</div>
+                            <div className="bg-blue-600 text-white p-6 rounded-2xl shadow-lg relative overflow-hidden"><div className="absolute left-0 bottom-0 opacity-10 transform -translate-x-4 translate-y-4 text-white"><Icons.GraduationCap /></div><h2 className="text-3xl font-bold relative z-10">{selectedYear.title}</h2></div>
+                            <div className="grid gap-4">{selectedYear.subjects.map(subj => (<div key={subj.id} onClick={() => { setSelectedSubject(subj); setView('subject'); }} className="bg-white p-5 rounded-xl border flex items-center justify-between cursor-pointer hover:shadow-md"><div className="flex items-center gap-4"><div className="bg-slate-100 p-3 rounded-full text-slate-600"><Icons.BookOpen /></div><div><h3 className="font-bold text-slate-800">{subj.title}</h3><p className="text-sm text-slate-500">{subj.resources.length} ملفات</p></div></div><div className="flex items-center gap-2">{isAdminMode ? <><button onClick={(e) => {e.stopPropagation(); setSubjectModal({ isOpen: true, mode: 'edit', subjectId: subj.id, initialTitle: subj.title });}} className="p-2 bg-blue-50 text-blue-500 rounded hover:bg-blue-100"><Icons.Edit /></button><button onClick={(e) => handleDeleteSubject(e, subj.id)} className="p-2 bg-red-50 text-red-500 rounded hover:bg-red-100"><Icons.Trash2 /></button></> : <span className="text-slate-300 rotate-180"><Icons.ChevronRight /></span>}</div></div>))}</div>
+                        </div>
+                    )}
+
+                    {view === 'subject' && (
+                        <div className="space-y-6">
+                            <div className="flex justify-between items-center"><button onClick={() => setView('year')} className="flex items-center text-slate-500 font-bold"><span className="ml-2"><Icons.ArrowRight /></span> العودة</button>{isAdminMode && <button onClick={() => setResourceModal({ isOpen: true, mode: 'add', resourceId: null, initialData: null })} className="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2"><Icons.Plus /> إضافة</button>}</div>
+                            <h1 className="text-2xl font-bold border-b pb-4">{selectedSubject.title}</h1>
+                            <div className="space-y-4">{selectedSubject.resources.map(res => (<div key={res.id} className="bg-white p-4 rounded-xl border shadow-sm flex flex-col sm:flex-row justify-between items-center gap-4"><div className="flex items-center gap-4 w-full"><div className={`p-3 rounded-xl ${res.format === 'audio' ? 'bg-amber-100 text-amber-600' : res.format === 'video' ? 'bg-red-100 text-red-600' : 'bg-blue-100 text-blue-600'}`}>{res.format === 'audio' ? <Icons.Headphones /> : res.format === 'video' ? <Icons.Video /> : <Icons.FileText />}</div><div><h3 className="font-bold text-slate-900">{res.title}</h3></div></div><div className="flex items-center gap-2 w-full sm:w-auto"><button onClick={() => setMediaViewer({isOpen: true, resource: res})} className="flex-1 bg-blue-600 text-white px-6 py-2 rounded-lg font-bold flex items-center justify-center gap-2"><Icons.Play /> عرض</button>{isAdminMode && <><button onClick={() => setResourceModal({ isOpen: true, mode: 'edit', resourceId: res.id, initialData: res })} className="p-2 border border-blue-100 bg-blue-50 text-blue-500 rounded-lg"><Icons.Edit /></button><button onClick={(e) => handleDeleteResource(e, res.id)} className="p-2 border border-red-100 bg-red-50 text-red-500 rounded-lg"><Icons.Trash2 /></button></>}</div></div>))}</div>
+                        </div>
+                    )}
+
+                    <LoginModal isOpen={showLoginModal} onClose={() => setShowLoginModal(false)} onLogin={handleLogin} password={passwordInput} setPassword={setPasswordInput} />
+                    <ResourceModal isOpen={resourceModal.isOpen} onClose={() => setResourceModal({...resourceModal, isOpen: false})} onSave={handleSaveResource} initialData={resourceModal.initialData} mode={resourceModal.mode} />
+                    <SubjectModal isOpen={subjectModal.isOpen} onClose={() => setSubjectModal({...subjectModal, isOpen: false})} onSave={handleSaveSubject} initialTitle={subjectModal.initialTitle} mode={subjectModal.mode} />
+                    {mediaViewer.isOpen && <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 p-4"><div className="bg-white w-full max-w-4xl h-[80vh] rounded-2xl flex flex-col overflow-hidden relative shadow-2xl"><div className="flex justify-between p-4 border-b"><h3 className="font-bold line-clamp-1">{mediaViewer.resource.title}</h3><div className="flex gap-2"><a href={mediaViewer.resource.url} target="_blank" className="p-1"><Icons.Maximize2 /></a><button onClick={() => setMediaViewer({isOpen: false, resource: null})}><Icons.X /></button></div></div><div className="flex-1 bg-slate-100 flex items-center justify-center relative"><iframe src={getEmbedUrl(mediaViewer.resource.url)} className="w-full h-full"></iframe></div></div></div>}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
+
